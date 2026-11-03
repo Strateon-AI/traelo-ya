@@ -20,7 +20,7 @@ import { ALLOWED_STORES_LABEL, isAllowedProductHost, isShortLink } from "@/lib/p
  * Si no se puede leer la página automáticamente (tienda bloqueada), no se
  * reintenta con un scraper más caro — eso multiplica el costo por 25. En vez
  * de eso, se le pide al cliente una descripción más completa del producto
- * (marca, modelo, talla, color) y se busca por nombre con Claude. El cliente
+ * (marca, modelo, talla, color) y se busca por nombre con la IA. El cliente
  * siempre puede, en cualquier momento, cargar el peso a mano en el campo de
  * abajo — este componente nunca bloquea esa opción.
  *

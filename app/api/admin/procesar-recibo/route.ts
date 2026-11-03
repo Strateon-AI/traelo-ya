@@ -25,7 +25,7 @@ const MAX_DOC_BASE64 = 4_300_000;
 
 /**
  * Lee un recibo de almacén en PDF y guarda sus ítems. Solo para el admin:
- * cada llamada gasta créditos de Anthropic, así que sin sesión válida no se
+ * cada llamada gasta créditos de IA (Anthropic u OpenAI), así que sin sesión válida no se
  * hace nada. El chequeo es el mismo que usan las server actions de /admin
  * (cliente con cookies + getUser), y el insert usa ese mismo cliente
  * autenticado — la tabla tiene RLS solo para `authenticated`.

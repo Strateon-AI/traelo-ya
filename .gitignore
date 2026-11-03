@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# reportes del script de comparación de IA (pueden traer nombres de archivo de clientes)
+/comparacion-ia/

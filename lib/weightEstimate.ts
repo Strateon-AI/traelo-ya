@@ -109,7 +109,7 @@ SALIDA
  * Mismo esquema de salida que `buildWeightPrompt` — por eso
  * `parseWeightEstimate` sirve para las dos sin cambios — pero acá el modelo
  * busca el producto por nombre en la web entera en vez de leer una página
- * puntual. Solo se usa con Anthropic, que es el proveedor con búsqueda web.
+ * puntual. Va con la herramienta de búsqueda web del proveedor activo.
  */
 export function buildWeightSearchPrompt(divisor: number, referenceData?: string): string {
   return `Sos el estimador de peso de un servicio de courier de Estados Unidos a Bolivia.

@@ -86,7 +86,12 @@ export async function POST(request: Request) {
   }
 
   // 1. Caché: si ya se cotizó este producto, sale instantáneo y gratis.
-  const cached = await findCachedEstimate(resolvedUrl);
+  // AI_CACHE_DISABLED=true la apaga (leer y guardar): es para un preview que
+  // prueba otro proveedor. La caché es la misma tabla que usa producción, así
+  // que sin esto el preview devolvería respuestas viejas de Claude, y lo que
+  // estimara OpenAI quedaría guardado y se le serviría a clientes reales.
+  const cacheEnabled = process.env.AI_CACHE_DISABLED !== "true";
+  const cached = cacheEnabled ? await findCachedEstimate(resolvedUrl) : null;
   if (cached) {
     return NextResponse.json({ estimate: cached, cached: true });
   }
@@ -163,7 +168,7 @@ export async function POST(request: Request) {
   }
 
   // 3. Guardar para la próxima y para poder comparar después contra el peso real.
-  await saveEstimate(resolvedUrl, estimate);
+  if (cacheEnabled) await saveEstimate(resolvedUrl, estimate);
 
   return NextResponse.json({ estimate, cached: false });
 }
