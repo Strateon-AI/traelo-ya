@@ -406,6 +406,7 @@ function ProductLineFields({
         <div>
             <LinkWeightEstimator
               flatRate={isFlatRate}
+              bajoConsulta={selectedCategory?.bajoConsulta === true}
               productName={line.productName}
               onWeight={(kg) => onChange({ unitWeightKg: kg })}
               onProductInfo={(info) =>
