@@ -5,6 +5,7 @@ import { Calculator, Plus, Trash2 } from "lucide-react";
 import type { ClientType, FlatRateCategory, ProductSuggestion, QuoteConfig } from "@/lib/types";
 import { calculateQuote, formatUsd } from "@/lib/calculator";
 import { quoteUrl } from "@/lib/whatsapp";
+import { guessCategory } from "@/lib/categoryGuess";
 import { WhatsAppGlyph } from "./icons";
 import { BusinessQuoteCard } from "./BusinessQuoteCard";
 import { LinkWeightEstimator } from "./LinkWeightEstimator";
@@ -32,6 +33,12 @@ interface ProductLine {
   quantity: number | "";
   unitPrice: number | "";
   unitWeightKg: number | "";
+  /** La categoría la puso la web por el nombre del producto (no el cliente). */
+  categoryAuto: boolean;
+  /** El cliente eligió la categoría a mano: la web ya no la cambia sola. */
+  categoryTouched: boolean;
+  /** El nombre parece un celular: hay que preguntar si es nuevo o usado. */
+  askPhoneType: boolean;
 }
 
 function newLine(): ProductLine {
@@ -42,6 +49,9 @@ function newLine(): ProductLine {
     quantity: 1,
     unitPrice: "",
     unitWeightKg: "",
+    categoryAuto: false,
+    categoryTouched: false,
+    askPhoneType: false,
   };
 }
 
@@ -66,8 +76,35 @@ export function QuoteCalculator({
     return categories.find((c) => c.id === id);
   }
 
+  const hasPhoneCategories = categories.some((c) => c.id.startsWith("celular"));
+
+  /**
+   * Categoría automática por el nombre (pedido de Jeffer: un iPad no se
+   * cotiza por kilo). Solo mientras el cliente no haya tocado el selector.
+   */
+  function autoCategory(line: ProductLine): Partial<ProductLine> {
+    const guess = guessCategory(line.productName);
+    if (guess?.kind === "fija" && findCategory(guess.categoryId)) {
+      return { categoryId: guess.categoryId, categoryAuto: true, askPhoneType: false };
+    }
+    const resetAuto = line.categoryAuto ? { categoryId: OTRO_CATEGORY_ID, categoryAuto: false } : {};
+    if (guess?.kind === "celular" && hasPhoneCategories) {
+      return { ...resetAuto, askPhoneType: true };
+    }
+    return { ...resetAuto, askPhoneType: false };
+  }
+
   function updateLine(id: string, patch: Partial<ProductLine>) {
-    setLines((prev) => prev.map((line) => (line.id === id ? { ...line, ...patch } : line)));
+    setLines((prev) =>
+      prev.map((line) => {
+        if (line.id !== id) return line;
+        const next = { ...line, ...patch };
+        if (patch.productName !== undefined && !next.categoryTouched) {
+          return { ...next, ...autoCategory(next) };
+        }
+        return next;
+      }),
+    );
   }
 
   function addLine() {
@@ -137,6 +174,8 @@ export function QuoteCalculator({
       typeof line.unitPrice === "number" &&
       line.unitPrice > 0;
     if (!baseOk) return false;
+    // Celular sin elegir si es nuevo o usado: falta ese dato.
+    if (line.askPhoneType && !findCategory(line.categoryId)) return false;
     // Con categoría de tarifa fija no hace falta peso — esa línea no se
     // cotiza por kg. Sin categoría (Otro), el peso sigue siendo obligatorio.
     if (findCategory(line.categoryId)) return true;
@@ -333,7 +372,9 @@ export function QuoteCalculator({
         disabled={!canSubmit || submitting}
         title={
           !allLinesComplete
-            ? "Completá nombre, cantidad, precio y peso (o categoría) de cada producto para continuar"
+            ? lines.some((line) => line.askPhoneType && !findCategory(line.categoryId))
+              ? "Elegí si el celular es nuevo o usado para continuar"
+              : "Completá nombre, cantidad, precio y peso (o categoría) de cada producto para continuar"
             : !hasContactInfo
               ? "Completá tu nombre y WhatsApp para continuar"
               : undefined
@@ -379,6 +420,7 @@ function ProductLineFields({
   const [showWeightHelp, setShowWeightHelp] = useState(false);
   const selectedCategory = categories.find((c) => c.id === line.categoryId);
   const isFlatRate = Boolean(selectedCategory);
+  const phoneCategories = categories.filter((c) => c.id.startsWith("celular") && !c.bajoConsulta);
 
   return (
     <div className="rounded-2xl border border-surface-200 p-3.5">
@@ -439,7 +481,14 @@ function ProductLineFields({
           <Field label="¿Qué tipo de producto es?">
             <select
               value={line.categoryId}
-              onChange={(e) => onChange({ categoryId: e.target.value })}
+              onChange={(e) =>
+                onChange({
+                  categoryId: e.target.value,
+                  categoryTouched: true,
+                  categoryAuto: false,
+                  askPhoneType: false,
+                })
+              }
               className="focus-ring w-full rounded-xl border border-surface-200 bg-white px-3.5 py-2.5 text-sm text-navy-900"
             >
               <option value={OTRO_CATEGORY_ID}>Otro (se cotiza por peso)</option>
@@ -452,6 +501,43 @@ function ProductLineFields({
               ))}
             </select>
           </Field>
+        )}
+
+        {line.categoryAuto && selectedCategory && (
+          <p className="-mt-1 text-xs text-navy-500">
+            Lo pusimos como <span className="font-semibold">{selectedCategory.label}</span> por el
+            nombre del producto. Si no corresponde, cambialo arriba.
+          </p>
+        )}
+
+        {line.askPhoneType && !selectedCategory && phoneCategories.length > 0 && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
+            <p className="text-sm font-semibold text-amber-900">¿El celular es nuevo o usado?</p>
+            <p className="mt-0.5 text-xs text-amber-900/80">
+              Los celulares tienen tarifa fija de envío. Elegí una opción:
+            </p>
+            <div className="mt-2 flex flex-col gap-1.5">
+              {phoneCategories.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() =>
+                    onChange({ categoryId: c.id, categoryTouched: true, askPhoneType: false })
+                  }
+                  className="focus-ring rounded-lg border border-amber-300 bg-white px-3 py-2 text-left text-sm font-medium text-navy-800 hover:bg-amber-100"
+                >
+                  {c.label} — US$ {c.priceUsd.toFixed(0)}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => onChange({ askPhoneType: false, categoryTouched: true })}
+              className="focus-ring mt-2 text-xs font-semibold text-amber-900 underline"
+            >
+              No es un celular
+            </button>
+          </div>
         )}
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
