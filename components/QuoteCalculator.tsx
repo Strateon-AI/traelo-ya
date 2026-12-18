@@ -94,6 +94,11 @@ export function QuoteCalculator({
       const category = findCategory(line.categoryId);
       const quantity = typeof line.quantity === "number" ? line.quantity : 1;
       const unitPrice = typeof line.unitPrice === "number" ? line.unitPrice : 0;
+      // Envío bajo consulta: la línea suma su precio pero no aporta envío
+      // (ni peso ni tarifa fija); el envío se cotiza aparte por WhatsApp.
+      if (category?.bajoConsulta) {
+        return { quantity, unitPrice };
+      }
       if (category) {
         return { quantity, unitPrice, flatRateUsd: category.priceUsd };
       }
@@ -123,6 +128,7 @@ export function QuoteCalculator({
   }
 
   const hasContactInfo = customerName.trim().length > 0 && customerWhatsapp.trim().length > 0;
+  const hasBajoConsulta = lines.some((line) => findCategory(line.categoryId)?.bajoConsulta);
   const allLinesComplete = lines.every((line) => {
     const baseOk =
       line.productName.trim().length > 0 &&
@@ -146,7 +152,8 @@ export function QuoteCalculator({
         quantity: typeof line.quantity === "number" ? line.quantity : 1,
         unitPrice: typeof line.unitPrice === "number" ? line.unitPrice : 0,
         flatRateLabel: category?.label,
-        flatRateUsd: category?.priceUsd,
+        flatRateUsd: category?.bajoConsulta ? undefined : category?.priceUsd,
+        bajoConsulta: category?.bajoConsulta === true,
       };
     });
   }
@@ -263,12 +270,16 @@ export function QuoteCalculator({
             value={formatUsd(result.commissionCost)}
           />
         )}
+        {hasBajoConsulta && (
+          <SummaryRow label="Envío de relojes de alta gama" value="Bajo consulta" />
+        )}
         <SummaryRow label="Total estimado" value={formatUsd(result.total)} emphasis />
         <p className="-mt-1 text-xs text-navy-500">
           Incluye el precio del producto que ingresaste
           {result.hasFlatRate || result.totalWeightKg > 0 ? " y el envío" : ""}
           {result.hasCommission ? " y la comisión de compra" : ""}. Es un estimado — se confirma al
           recibir el paquete en almacén.
+          {hasBajoConsulta ? " No incluye el envío de los relojes de alta gama: ese se cotiza aparte." : ""}
         </p>
       </div>
 
@@ -433,7 +444,9 @@ function ProductLineFields({
               <option value={OTRO_CATEGORY_ID}>Otro (se cotiza por peso)</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.label} — tarifa fija US$ {c.priceUsd.toFixed(0)}
+                  {c.bajoConsulta
+                    ? `${c.label} — envío bajo consulta`
+                    : `${c.label} — tarifa fija US$ ${c.priceUsd.toFixed(0)}`}
                 </option>
               ))}
             </select>
@@ -475,7 +488,17 @@ function ProductLineFields({
           </Field>
         </div>
 
-        {isFlatRate && selectedCategory ? (
+        {selectedCategory?.bajoConsulta ? (
+          <div className="rounded-xl bg-brand-blue-100/40 p-3 text-sm text-navy-700">
+            <p className="font-semibold text-navy-800">
+              {selectedCategory.label}: el envío es bajo consulta.
+            </p>
+            <p className="mt-1 text-xs text-navy-500">
+              Se cotiza aparte, según el modelo y el valor del reloj. Te lo confirmamos por
+              WhatsApp.
+            </p>
+          </div>
+        ) : isFlatRate && selectedCategory ? (
           <div className="rounded-xl bg-brand-blue-100/40 p-3 text-sm text-navy-700">
             <p className="font-semibold text-navy-800">
               {selectedCategory.label}: tarifa fija de {formatUsd(selectedCategory.priceUsd)} por

@@ -17,7 +17,9 @@ export function FlatRateCategoriesForm({ initial }: { initial: FlatRateCategory[
     setSaving(true);
     setBanner(null);
     const results = await Promise.all(
-      initial.map((category) => updateFlatRateCategory(category.id, prices[category.id] ?? category.priceUsd))
+      initial
+        .filter((category) => !category.bajoConsulta)
+        .map((category) => updateFlatRateCategory(category.id, prices[category.id] ?? category.priceUsd))
     );
     setSaving(false);
     const firstError = results.find((r) => r.error);
@@ -55,6 +57,9 @@ export function FlatRateCategoriesForm({ initial }: { initial: FlatRateCategory[
             className="flex items-center justify-between gap-3 rounded-xl border border-surface-200 px-3.5 py-2.5"
           >
             <span className="text-sm font-medium text-navy-800">{category.label}</span>
+            {category.bajoConsulta ? (
+              <span className="text-sm font-medium text-navy-500">Envío bajo consulta</span>
+            ) : (
             <div className="flex items-center gap-1.5">
               <span className="text-sm text-navy-500">US$</span>
               <input
@@ -68,6 +73,7 @@ export function FlatRateCategoriesForm({ initial }: { initial: FlatRateCategory[
                 className="focus-ring w-24 rounded-xl border border-surface-200 px-3 py-2 text-sm"
               />
             </div>
+            )}
           </div>
         ))}
       </div>

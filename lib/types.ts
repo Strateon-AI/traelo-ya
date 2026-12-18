@@ -21,6 +21,11 @@ export interface FlatRateCategory {
   id: string;
   label: string;
   priceUsd: number;
+  /**
+   * El envío de esta categoría no tiene tarifa fija: se cotiza aparte por
+   * WhatsApp (relojes de alta gama). priceUsd no se usa.
+   */
+  bajoConsulta: boolean;
 }
 
 /** Lo que la IA saca de una captura de pantalla de la página del producto. */

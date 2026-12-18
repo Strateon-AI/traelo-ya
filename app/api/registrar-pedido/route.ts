@@ -8,6 +8,8 @@ interface OrderLineInput {
   productName: string;
   quantity: number;
   unitPrice: number;
+  /** El envío de esta línea se cotiza aparte (relojes de alta gama). */
+  bajoConsulta?: boolean;
 }
 
 /**
@@ -99,7 +101,10 @@ async function notifyTelegram(order: {
 
   const productLines = order.lines
     .filter((line) => line.productName?.trim())
-    .map((line) => `• ${line.productName} (x${line.quantity})`)
+    .map(
+      (line) =>
+        `• ${line.productName} (x${line.quantity})${line.bajoConsulta === true ? " — envío bajo consulta" : ""}`
+    )
     .join("\n");
 
   const text = [
