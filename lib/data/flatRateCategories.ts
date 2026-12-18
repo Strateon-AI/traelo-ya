@@ -19,5 +19,6 @@ export async function getFlatRateCategories(): Promise<FlatRateCategory[]> {
     id: row.id,
     label: row.label,
     priceUsd: Number(row.price_usd) || 0,
+    bajoConsulta: row.bajo_consulta === true,
   }));
 }

@@ -26,6 +26,8 @@ export interface QuoteLineMessageInput {
   /** Etiqueta de la categoría con tarifa fija (ej. "Celular nuevo"), si aplica. */
   flatRateLabel?: string;
   flatRateUsd?: number;
+  /** Categoría sin tarifa fija: el envío se cotiza aparte (relojes de alta gama). */
+  bajoConsulta?: boolean;
 }
 
 export interface QuoteMessageInput {
@@ -56,9 +58,11 @@ export function buildQuoteMessage(input: QuoteMessageInput): string {
     lines.push("Productos:");
     namedLines.forEach((line) => {
       const priceText = line.unitPrice > 0 ? ` — US$ ${line.unitPrice.toFixed(2)} c/u` : "";
-      const flatRateText = line.flatRateLabel
-        ? ` — ${line.flatRateLabel} (tarifa fija US$ ${(line.flatRateUsd ?? 0).toFixed(2)} c/u)`
-        : "";
+      const flatRateText = line.bajoConsulta
+        ? ` — ${line.flatRateLabel ?? "Envío"} (envío bajo consulta)`
+        : line.flatRateLabel
+          ? ` — ${line.flatRateLabel} (tarifa fija US$ ${(line.flatRateUsd ?? 0).toFixed(2)} c/u)`
+          : "";
       lines.push(`• ${line.productName} (x${line.quantity})${priceText}${flatRateText}`);
     });
     lines.push("");
@@ -83,6 +87,9 @@ export function buildQuoteMessage(input: QuoteMessageInput): string {
   }
   if (input.flatRateCost > 0) {
     lines.push(`Tarifa fija (productos por categoría): US$ ${input.flatRateCost.toFixed(2)}`);
+  }
+  if (input.lines.some((line) => line.bajoConsulta)) {
+    lines.push("Envío de relojes de alta gama: bajo consulta");
   }
   lines.push(`Total estimado: US$ ${input.total.toFixed(2)}`);
   lines.push("");

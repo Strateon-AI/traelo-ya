@@ -10,6 +10,8 @@ export interface AdminOrderLine {
   productName: string;
   quantity: number;
   unitPrice: number;
+  /** El envío de esta línea se cotiza aparte (relojes de alta gama). */
+  bajoConsulta?: boolean;
 }
 
 export interface AdminOrder {
@@ -228,6 +230,11 @@ function OrderCard({
               <li key={i}>
                 • {line.productName} (x{line.quantity})
                 {line.unitPrice > 0 ? ` — US$ ${line.unitPrice.toFixed(2)} c/u` : ""}
+                {line.bajoConsulta === true && (
+                  <span className="ml-1.5 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
+                    envío bajo consulta
+                  </span>
+                )}
               </li>
             ))}
         </ul>

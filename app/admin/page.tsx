@@ -100,6 +100,7 @@ export default async function AdminPage() {
         id: c.id,
         label: c.label,
         priceUsd: Number(c.price_usd) || 0,
+        bajoConsulta: c.bajo_consulta === true,
       }))}
     />
   );
