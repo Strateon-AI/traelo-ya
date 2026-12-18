@@ -59,12 +59,15 @@ export function LinkWeightEstimator({
   onProductInfo,
   productName,
   flatRate = false,
+  bajoConsulta = false,
 }: {
   onWeight: (kg: number) => void;
   onProductInfo?: (info: { productName?: string; unitPrice?: number }) => void;
   productName: string;
   /** La línea tiene categoría con tarifa fija: solo captura, solo nombre y precio. */
   flatRate?: boolean;
+  /** La categoría no tiene tarifa: el envío se cotiza aparte (relojes de alta gama). */
+  bajoConsulta?: boolean;
 }) {
   // La captura es la opción principal: sirve para cualquier tienda, el link
   // solo para las de la lista blanca.
@@ -272,7 +275,9 @@ export function LinkWeightEstimator({
 
       <p className="mb-1 text-xs leading-relaxed text-navy-600">
         {flatRate
-          ? "Subí una captura de la página del producto y te completamos el nombre y el precio. El envío de esta categoría tiene tarifa fija."
+          ? bajoConsulta
+            ? "Subí una captura de la página del producto y te completamos el nombre y el precio. El envío de los relojes de alta gama se cotiza aparte."
+            : "Subí una captura de la página del producto y te completamos el nombre y el precio. El envío de esta categoría tiene tarifa fija."
           : activeMode === "link"
           ? `Pegá el link y calculamos el peso solos. Por ahora solo leemos links de ${ALLOWED_STORES_LABEL}. Si es de otra tienda, usá la captura.`
           : "Sacale una captura a la página del producto (desde tu cel o compu) y la subís acá. Leemos el nombre y el precio, y estimamos el peso. Sirve para cualquier tienda."}
